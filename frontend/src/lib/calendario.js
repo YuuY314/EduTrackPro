@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
-import { agenda } from './dados';
+// =====================================================================
+// lib/calendario.js - funções do calendário usadas por admin, professor e aluno
+//
+// Antes este arquivo também tinha o hook useCalendario(), que guardava os
+// eventos no localStorage a partir da lista fixa "agenda" de lib/dados.js.
+// Era a lógica antiga (de antes da tabela calendario_eventos) e ninguém mais
+// usava, então foi removida: hoje TODAS as telas leem GET /api/calendario.
+// =====================================================================
 
-const CHAVE = 'edutrackpro-calendario';
 const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-
 
 export function hojeISO() {
   const d = new Date();
@@ -19,98 +23,30 @@ export function formatarData(dataISO) {
   };
 }
 
-
-function novoId(prefixo) {
-  return `${prefixo}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+// Normaliza o que vem de GET /api/calendario (data sempre AAAA-MM-DD e status em minúsculo).
+// Estava dentro de admin/calendario/Calendario.jsx; veio para cá para o aluno usar a mesma regra.
+export function normalizarEventos(res) {
+  const lista = Array.isArray(res) ? res : res?.dados || [];
+  return lista.map((e) => ({
+    ...e,
+    id: e.id_evento ?? e.id,
+    data: e.data ? String(e.data).slice(0, 10) : '',
+    status: String(e.status || 'confirmada').toLowerCase(),
+  }));
 }
 
-function estadoInicial() {
-  return {
-    eventos: agenda.map((ev, i) => ({ id: `ev-inicial-${i}`, ...ev })),
-    solicitacoes: [],
-  };
+// Só os eventos confirmados, em ordem de data (é o que aparece para o aluno)
+export function eventosConfirmados(eventos) {
+  return eventos
+    .filter((e) => e.status === 'confirmada')
+    .sort((a, b) => a.data.localeCompare(b.data));
 }
 
-function ler() {
-  try {
-    const salvo = window.localStorage.getItem(CHAVE);
-    if (salvo) return JSON.parse(salvo);
-  } catch {}
-  return estadoInicial();
-}
-
-function gravar(estado) {
-  try {
-    window.localStorage.setItem(CHAVE, JSON.stringify(estado));
-  } catch {}
-}
-
-export function useCalendario() {
-  const [estado, setEstado] = useState(estadoInicial);
-
-  useEffect(() => {
-    setEstado(ler());
-
-    function aoMudar(evento) {
-      if (evento.key === CHAVE) setEstado(ler());
-    }
-    window.addEventListener('storage', aoMudar);
-    return () => window.removeEventListener('storage', aoMudar);
-  }, []);
-
-  function atualizar(alterar) {
-    setEstado((atual) => {
-      const novo = alterar(atual);
-      gravar(novo);
-      return novo;
-    });
-  }
-
-  return {
-    eventos: estado.eventos,
-    solicitacoes: estado.solicitacoes,
-
-    adicionarEvento: (dados) =>
-      atualizar((e) => ({ ...e, eventos: [...e.eventos, { id: novoId('ev'), ...dados }] })),
-
-    editarEvento: (id, dados) =>
-      atualizar((e) => ({ ...e, eventos: e.eventos.map((ev) => (ev.id === id ? { ...ev, ...dados } : ev)) })),
-
-    excluirEvento: (id) =>
-      atualizar((e) => ({ ...e, eventos: e.eventos.filter((ev) => ev.id !== id) })),
-
-    solicitar: (dados) =>
-      atualizar((e) => ({
-        ...e,
-        solicitacoes: [...e.solicitacoes, { id: novoId('sol'), status: 'pendente', motivo: '', ...dados }],
-      })),
-
-    cancelarSolicitacao: (id) =>
-      atualizar((e) => ({ ...e, solicitacoes: e.solicitacoes.filter((s) => s.id !== id) })),
-
-    confirmarSolicitacao: (id) =>
-      atualizar((e) => {
-        const s = e.solicitacoes.find((x) => x.id === id);
-        if (!s) return e;
-        const detalhe = [s.turma, s.descricao].filter(Boolean).join(' – ');
-        return {
-          eventos: [
-            ...e.eventos,
-            {
-              id: novoId('ev'),
-              data: s.data,
-              tipo: s.tipo,
-              descricao: detalhe ? `${detalhe} (Prof. ${s.professor})` : `Prof. ${s.professor}`,
-            },
-          ],
-          solicitacoes: e.solicitacoes.map((x) => (x.id === id ? { ...x, status: 'confirmada' } : x)),
-        };
-      }),
-
-    recusarSolicitacao: (id, motivo) =>
-      atualizar((e) => ({
-        ...e,
-        solicitacoes: e.solicitacoes.map((x) => (x.id === id ? { ...x, status: 'recusada', motivo } : x)),
-      })),
-  };
+// Linha de detalhe do evento: turma · descrição · professor que pediu
+export function detalheEvento(ev) {
+  return [
+    ev.id_turma ? ev.turma : ev.id_professor ? 'Todas as turmas' : '',
+    ev.descricao,
+    ev.professor ? `Prof. ${ev.professor}` : '',
+  ].filter(Boolean).join(' · ');
 }

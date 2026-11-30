@@ -6,29 +6,10 @@ import Etiqueta from '@/src/components/Etiqueta';
 import Selecao from '@/src/components/Selecao';
 import SeletorData from '@/src/components/SeletorData';
 import { admin, api } from '@/src/lib/api';
-import { formatarData, hojeISO } from '@/src/lib/calendario';
+//normalizarEventos e detalheEvento ficam em lib/calendario.js (o calendário do aluno usa as mesmas)
+import { detalheEvento, eventosConfirmados, formatarData, hojeISO, normalizarEventos } from '@/src/lib/calendario';
 
 const tipos = ['Letivo', 'Dia não letivo', 'Reunião de pais/responsáveis', 'Avaliação', 'Feriado'];
-
-//normaliza o que vem de GET /api/calendario (data sempre AAAA-MM-DD e status em minúsculo)
-function normalizarEventos(res) {
-  const lista = Array.isArray(res) ? res : res?.dados || [];
-  return lista.map((e) => ({
-    ...e,
-    id: e.id_evento ?? e.id,
-    data: e.data ? String(e.data).slice(0, 10) : '',
-    status: String(e.status || 'confirmada').toLowerCase(),
-  }));
-}
-
-//linha de detalhe do evento: turma · descrição · professor que pediu
-function detalheEvento(ev) {
-  return [
-    ev.id_turma ? ev.turma : ev.id_professor ? 'Todas as turmas' : '',
-    ev.descricao,
-    ev.professor ? `Prof. ${ev.professor}` : '',
-  ].filter(Boolean).join(' · ');
-}
 
 export default function Calendario() {
   //lista completa vinda do banco (confirmados, pendentes e recusados)
@@ -67,9 +48,7 @@ export default function Calendario() {
       .finally(() => setCarregando(false));
   }, []);
 
-  const confirmados = todosEventos
-    .filter((e) => e.status === 'confirmada')
-    .sort((a, b) => a.data.localeCompare(b.data));
+  const confirmados = eventosConfirmados(todosEventos);
 
   const pendentes = todosEventos
     .filter((e) => e.status === 'pendente')
