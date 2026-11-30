@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import AgendaPainel from '@/src/components/AgendaPainel';
 import CartaoNumero from '@/src/components/CartaoNumero';
 import ListaItem from '@/src/components/ListaItem';
 import Etiqueta from '@/src/components/Etiqueta';
@@ -49,6 +50,8 @@ export default function Painel() {
           {r && (r.lancamentosAtrasados ?? []).length === 0 && <p className="dica">Nenhum lançamento atrasado.</p>}
         </div>
       </div>
+
+      <AgendaPainel href="/admin/calendario" contarPendentes />
     </>
   );
 }

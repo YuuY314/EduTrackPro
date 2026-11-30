@@ -6,29 +6,12 @@ import Etiqueta from '@/src/components/Etiqueta';
 import Selecao from '@/src/components/Selecao';
 import SeletorData from '@/src/components/SeletorData';
 import { admin, api } from '@/src/lib/api';
-import { formatarData, hojeISO } from '@/src/lib/calendario';
+//normalizarEventos e detalheEvento ficam em lib/calendario.js (o calendário do aluno usa as mesmas)
+import {
+  detalheEvento, eventosConfirmados, eventosDoDia, formatarData, hojeISO, normalizarEventos, proximasDatas, tituloDoDia,
+} from '@/src/lib/calendario';
 
 const tipos = ['Letivo', 'Dia não letivo', 'Reunião de pais/responsáveis', 'Avaliação', 'Feriado'];
-
-//normaliza o que vem de GET /api/calendario (data sempre AAAA-MM-DD e status em minúsculo)
-function normalizarEventos(res) {
-  const lista = Array.isArray(res) ? res : res?.dados || [];
-  return lista.map((e) => ({
-    ...e,
-    id: e.id_evento ?? e.id,
-    data: e.data ? String(e.data).slice(0, 10) : '',
-    status: String(e.status || 'confirmada').toLowerCase(),
-  }));
-}
-
-//linha de detalhe do evento: turma · descrição · professor que pediu
-function detalheEvento(ev) {
-  return [
-    ev.id_turma ? ev.turma : ev.id_professor ? 'Todas as turmas' : '',
-    ev.descricao,
-    ev.professor ? `Prof. ${ev.professor}` : '',
-  ].filter(Boolean).join(' · ');
-}
 
 export default function Calendario() {
   //lista completa vinda do banco (confirmados, pendentes e recusados)
@@ -67,9 +50,10 @@ export default function Calendario() {
       .finally(() => setCarregando(false));
   }, []);
 
-  const confirmados = todosEventos
-    .filter((e) => e.status === 'confirmada')
-    .sort((a, b) => a.data.localeCompare(b.data));
+  const confirmados = eventosConfirmados(todosEventos);
+  //quadro da direita: o que está marcado no dia clicado na grade + próximas datas (igual ao aluno)
+  const doDia = eventosDoDia(confirmados, data);
+  const proximas = proximasDatas(confirmados);
 
   const pendentes = todosEventos
     .filter((e) => e.status === 'pendente')
@@ -200,6 +184,20 @@ export default function Calendario() {
     );
   }
 
+  //botões dos eventos confirmados (usados no dia selecionado e nas próximas datas)
+  function acoesConfirmado(ev) {
+    return (
+      <>
+        <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => editar(ev)}>
+          Editar
+        </button>
+        <button type="button" className="botao botao-perigo botao-pequeno" onClick={() => excluir(ev)}>
+          Excluir
+        </button>
+      </>
+    );
+  }
+
   return (
     <>
       <form className="cartao formulario" onSubmit={salvar}>
@@ -312,29 +310,30 @@ export default function Calendario() {
       <div className="calendario-layout">
         <div className="cartao cartao-conteudo">
           <h3>Mês</h3>
-          <p className="dica">Clique em um dia para escolher a data do evento.</p>
+          <p className="dica">Clique em um dia para ver o que está marcado e usar a data no formulário.</p>
           <CalendarioGrade eventos={confirmados} pendentes={pendentes} selecionada={data} onSelecionar={setData} />
         </div>
 
         <div className="cartao cartao-conteudo">
-          <h3>Próximas datas</h3>
-          <p className="dica">Esta lista aparece na Agenda da tela inicial dos alunos.</p>
-
+          <h3>{tituloDoDia(data)}</h3>
           {carregando ? (
             <p className="dica">Carregando eventos...</p>
-          ) : confirmados.length === 0 ? (
-            <p className="dica">Nenhuma data cadastrada.</p>
+          ) : doDia.length === 0 ? (
+            <p className="dica">Nenhum evento neste dia.</p>
           ) : (
-            confirmados.map((ev) => linhaEvento(ev, (
-              <>
-                <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => editar(ev)}>
-                  Editar
-                </button>
-                <button type="button" className="botao botao-perigo botao-pequeno" onClick={() => excluir(ev)}>
-                  Excluir
-                </button>
-              </>
-            )))
+            doDia.map((ev) => linhaEvento(ev, acoesConfirmado(ev)))
+          )}
+
+          <h3 className="calendario-subtitulo">Próximas datas</h3>
+          <p className="dica">
+            Esta lista aparece na Agenda dos alunos. Datas que já passaram: clique no dia na grade.
+          </p>
+          {carregando ? (
+            <p className="dica">Carregando eventos...</p>
+          ) : proximas.length === 0 ? (
+            <p className="dica">Nenhuma data marcada daqui para frente.</p>
+          ) : (
+            proximas.map((ev) => linhaEvento(ev, acoesConfirmado(ev)))
           )}
         </div>
       </div>

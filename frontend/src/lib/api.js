@@ -2,6 +2,7 @@
 
 import { bimestreAtual, hojeLocalISO } from './utils';
 import { rotuloAula } from './grade';
+import { eventosConfirmados, normalizarEventos } from './calendario';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 const CHAVE_SESSAO = 'edutrackpro:sessao';
@@ -142,7 +143,8 @@ export async function buscarDashboardAluno() {
     api('/faltas_aluno/meu'),
     listarTodos('/tarefa'),
     listarTodos('/aviso'),
-    api('/calendario').catch(() => []),
+    // null = falhou; a Agenda mostra o aviso em vez de parecer que não há datas
+    api('/calendario').catch(() => null),
   ]);
 
   // Pendência = tarefa que ainda não venceu (entrega hoje ou depois)
@@ -150,31 +152,21 @@ export async function buscarDashboardAluno() {
   const totalPendencias = listaTarefas.filter((t) => String(t.data_entrega).slice(0, 10) >= hoje).length;
   const totalAvisos = listaAvisos.length;
 
-  const eventosAvisos = listaAvisos.map((a) => ({
-    data: String(a.data_publicacao).slice(0, 10),
-    tipo: a.titulo,
-    descricao: a.texto ?? '',
-  }));
-
-  const eventosTarefas = listaTarefas.map((t) => ({
-    data: String(t.data_entrega).slice(0, 10),
-    tipo: `Entrega: ${t.titulo}`,
-    descricao: t.descricao ?? '',
-  }));
+  // Agenda = calendário (tabela calendario_eventos), com a mesma lógica do calendário do admin.
+  // Antes a Agenda também misturava os avisos (tabela avisos) e as entregas de tarefas como se
+  // fossem datas do calendário, e mostrava eventos que já tinham passado.
+  // Avisos continuam contando em "Mensagens não lidas" e tarefas em "Pendências".
+  const eventos = listaCalendario === null
+    ? null
+    : eventosConfirmados(normalizarEventos(listaCalendario))
+        .filter((e) => e.data >= hoje)
+        .slice(0, 5);
 
   return {
     pendencias: totalPendencias,
     mensagensNaoLidas: totalAvisos,
     faltas: resumoFaltas?.resumo?.faltas ?? resumoFaltas?.faltas ?? 0,
-    eventos: [
-      ...(Array.isArray(listaCalendario) ? listaCalendario : []).map((e) => ({
-        data: e.data,
-        tipo: e.tipo,
-        descricao: e.descricao ?? '',
-      })),
-      ...eventosAvisos,
-      ...eventosTarefas,
-    ],
+    eventos,
   };
 }
 

@@ -25,7 +25,8 @@ function chaveData(data) {
   return `${a}-${m}-${d}`;
 }
 
-export default function CalendarioGrade({ eventos, pendentes = [], selecionada, onSelecionar }) {
+// mostrarPendente: o aluno só recebe eventos confirmados, então a legenda "Pendente" não faz sentido para ele
+export default function CalendarioGrade({ eventos, pendentes = [], selecionada, onSelecionar, mostrarPendente = true }) {
   const [ano, setAno] = useState(() => Number(selecionada.slice(0, 4)));
   const [mes, setMes] = useState(() => Number(selecionada.slice(5, 7)) - 1);
 
@@ -118,7 +119,7 @@ export default function CalendarioGrade({ eventos, pendentes = [], selecionada, 
         {Object.entries(CLASSE_TIPO).map(([tipo, classe]) => (
           <li key={tipo}><i className={`cal-ponto ${classe}`} /> {tipo}</li>
         ))}
-        <li><i className="cal-ponto pendente" /> Pendente</li>
+        {mostrarPendente && <li><i className="cal-ponto pendente" /> Pendente</li>}
       </ul>
     </div>
   );

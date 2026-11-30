@@ -5,6 +5,7 @@ export const perfis = {
       { href: '/aluno', nome: 'Início' },
       { href: '/aluno/boletim', nome: 'Boletim' },
       { href: '/aluno/presenca', nome: 'Presença' },
+      { href: '/aluno/calendario', nome: 'Calendário' },
     ],
     iniciais: 'GA',
     nome: 'Gabriel Araujo',
@@ -56,14 +57,6 @@ export const perfis = {
     opcoes: ['Meu perfil', 'Usuários e permissões', 'Configurações da escola'],
   },
 };
-
-export const agenda = [
-  { data: '2026-10-19', tipo: 'Letivo', descricao: '' },
-  { data: '2026-10-23', tipo: 'Dia não letivo', descricao: 'Suspensão de aulas (Decreto 70.047, de 8/9/2025)' },
-  { data: '2026-10-26', tipo: 'Letivo', descricao: '' },
-  { data: '2026-10-26', tipo: 'Reunião de pais/responsáveis', descricao: 'Reunião de pais – 3º bimestre' },
-  { data: '2026-10-28', tipo: 'Letivo', descricao: '' },
-];
 
 export const presencaPorComponente = [
   { componente: 'Biologia', faltas: 0, presenca: 100 },

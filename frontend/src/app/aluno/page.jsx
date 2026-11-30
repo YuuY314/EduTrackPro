@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import CartaoNumero from '@/src/components/CartaoNumero';
 import Agenda from '@/src/components/Agenda';
 import LoadingTips from '@/src/components/LoadingTips';
@@ -45,7 +46,10 @@ export default function InicioAluno() {
 
       <div className="cartao cartao-conteudo agenda">
         <h3>Agenda</h3>
-        <Agenda eventos={dados.eventos} />
+        <Agenda eventos={dados.eventos} vazio="Nenhuma data marcada daqui para frente." />
+        <Link className="agenda-ver-calendario" href="/aluno/calendario">
+          Ver calendário completo
+        </Link>
       </div>
 
       <CartaoNumero
