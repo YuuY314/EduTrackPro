@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Agenda from '@/src/components/Agenda';
 import Etiqueta from '@/src/components/Etiqueta';
 import CalendarioGrade from '@/src/components/CalendarioGrade';
 import { api, lerSessao } from '@/src/lib/api';
 import Selecao from '@/src/components/Selecao';
 import SeletorData from '@/src/components/SeletorData';
-import { formatarData, hojeISO } from '@/src/lib/calendario';
+import {
+  eventosConfirmados, eventosDoDia, formatarData, hojeISO, normalizarEventos, proximasDatas, tituloDoDia,
+} from '@/src/lib/calendario';
 
 const tiposProfessor = ['Avaliação', 'Reunião de pais/responsáveis', 'Dia não letivo'];
 
@@ -33,15 +36,7 @@ export default function CalendarioProfessor() {
   const [descricao, setDescricao] = useState('');
   const [mensagem, setMensagem] = useState('');
 
-  //noramalizar os dados que vem do banco de dados
-  function normalizarEventos(res) {
-    const lista = Array.isArray(res) ? res : res?.dados || [];
-    return lista.map((e) => ({
-      ...e,
-      data: e.data ? String(e.data).slice(0, 10) : '',
-      status: String(e.status || 'pendente').toLowerCase(),
-    }));
-  }
+  //normalizarEventos agora vem de lib/calendario.js (a mesma usada pelo admin e pelo aluno)
 
   //função auxiliar que chama GET /api/calendario e atualiza todosEventos quando algo é criado ou excluído
   async function carregarCalendario() {
@@ -78,8 +73,11 @@ export default function CalendarioProfessor() {
       });
   }, []);
 
-  //todos os eventos com o estado confirmado
-  const eventosConfirmados = todosEventos.filter((e) => e.status === 'confirmada');
+  //todos os eventos com o estado confirmado, em ordem de data
+  const confirmados = eventosConfirmados(todosEventos);
+  //quadro "dia selecionado + próximas datas" (igual ao do aluno e do admin)
+  const doDia = eventosDoDia(confirmados, data);
+  const proximas = proximasDatas(confirmados);
 
   //filtra as solicitações feitas pelo professor logado e ordena por data
   const minhas = todosEventos
@@ -184,46 +182,65 @@ export default function CalendarioProfessor() {
       <div className="calendario-layout">
         <div className="cartao cartao-conteudo">
           <h3>Mês</h3>
-          <p className="dica">Clique em um dia para escolher a data.</p>
-          <CalendarioGrade eventos={eventosConfirmados} pendentes={minhasPendentes} selecionada={data} onSelecionar={setData} />
+          <p className="dica">Clique em um dia para ver o que está marcado e usar a data na solicitação.</p>
+          <CalendarioGrade eventos={confirmados} pendentes={minhasPendentes} selecionada={data} onSelecionar={setData} />
         </div>
 
-        <div className="cartao cartao-conteudo">
-          <h3>Minhas solicitações</h3>
-          <p className="dica">A administração confirma ou recusa cada pedido.</p>
+        {/* coluna da direita: dia selecionado + próximas datas, e embaixo as solicitações */}
+        <div className="calendario-coluna">
+          <div className="cartao cartao-conteudo">
+            <h3>{tituloDoDia(data)}</h3>
+            {carregando ? (
+              <p className="dica">Carregando eventos...</p>
+            ) : (
+              <Agenda eventos={doDia} vazio="Nenhum evento neste dia." />
+            )}
 
-          {carregando ? (
-            <p className="dica">Carregando solicitações...</p>
-          ) : minhas.length === 0 ? (
-            <p className="dica">Você ainda não enviou nenhuma solicitação.</p>
-          ) : (
-            minhas.map((s) => {
-              const { diaMes, semana } = formatarData(s.data);
-              const chaveStatus = String(s.status || 'pendente').toLowerCase();
-              const status = STATUS[chaveStatus] || { cor: 'atencao', texto: s.status || 'Pendente' };
-              return (
-                <div key={s.id_evento ?? s.id} className="evento com-acoes">
-                  <time dateTime={s.data}>
-                    {diaMes}
-                    <small>{semana}</small>
-                  </time>
-                  <div>
-                    <strong>{s.tipo}</strong>
-                    <p>{[s.turma || 'Todas as turmas', s.descricao].filter(Boolean).join(' · ')}</p>
-                    {s.status === 'recusada' && s.motivo && <p>Motivo: {s.motivo}</p>}
+            <h3 className="calendario-subtitulo">Próximas datas</h3>
+            {carregando ? (
+              <p className="dica">Carregando eventos...</p>
+            ) : (
+              <Agenda eventos={proximas} vazio="Nenhuma data marcada daqui para frente." />
+            )}
+          </div>
+
+          <div className="cartao cartao-conteudo">
+            <h3>Minhas solicitações</h3>
+            <p className="dica">A administração confirma ou recusa cada pedido.</p>
+
+            {carregando ? (
+              <p className="dica">Carregando solicitações...</p>
+            ) : minhas.length === 0 ? (
+              <p className="dica">Você ainda não enviou nenhuma solicitação.</p>
+            ) : (
+              minhas.map((s) => {
+                const { diaMes, semana } = formatarData(s.data);
+                const chaveStatus = String(s.status || 'pendente').toLowerCase();
+                const status = STATUS[chaveStatus] || { cor: 'atencao', texto: s.status || 'Pendente' };
+                return (
+                  <div key={s.id_evento ?? s.id} className="evento com-acoes">
+                    <time dateTime={s.data}>
+                      {diaMes}
+                      <small>{semana}</small>
+                    </time>
+                    <div>
+                      <strong>{s.tipo}</strong>
+                      <p>{[s.turma || 'Todas as turmas', s.descricao].filter(Boolean).join(' · ')}</p>
+                      {s.status === 'recusada' && s.motivo && <p>Motivo: {s.motivo}</p>}
+                    </div>
+                    <div className="evento-acoes">
+                      <Etiqueta cor={status.cor}>{status.texto}</Etiqueta>
+                      {s.status === 'pendente' && (
+                        <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => cancelar(s)}>
+                          Cancelar
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <div className="evento-acoes">
-                    <Etiqueta cor={status.cor}>{status.texto}</Etiqueta>
-                    {s.status === 'pendente' && (
-                      <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => cancelar(s)}>
-                        Cancelar
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
+                );
+              })
+            )}
+          </div>
         </div>
       </div>
     </>

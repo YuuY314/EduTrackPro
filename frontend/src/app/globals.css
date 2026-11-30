@@ -1186,3 +1186,24 @@ td small {
 .agenda-ver-calendario:hover {
   text-decoration: underline;
 }
+
+/* Calendário do professor: coluna da direita com dois cartões (dia/próximas e solicitações) */
+.calendario-coluna {
+  display: grid;
+  gap: 16px;
+}
+
+/* Agenda nas telas iniciais do professor e do admin */
+.agenda-painel {
+  margin-top: 16px;
+}
+
+.agenda-pendentes {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.agenda-pendentes a {
+  color: var(--atencao-texto);
+}

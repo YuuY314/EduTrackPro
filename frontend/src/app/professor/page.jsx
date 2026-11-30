@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import AgendaPainel from '@/src/components/AgendaPainel';
 import CartaoNumero from '@/src/components/CartaoNumero';
 import ListaItem from '@/src/components/ListaItem';
 import Etiqueta from '@/src/components/Etiqueta';
@@ -93,6 +94,8 @@ export default function InicioProfessor() {
           )}
         </div>
       </div>
+
+      <AgendaPainel href="/professor/calendario" />
     </>
   );
-}
+}

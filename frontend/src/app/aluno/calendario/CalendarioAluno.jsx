@@ -5,7 +5,9 @@ import Agenda from '@/src/components/Agenda';
 import CalendarioGrade from '@/src/components/CalendarioGrade';
 import LoadingTips from '@/src/components/LoadingTips';
 import { api } from '@/src/lib/api';
-import { eventosConfirmados, formatarData, hojeISO, normalizarEventos } from '@/src/lib/calendario';
+import {
+  eventosConfirmados, eventosDoDia, hojeISO, normalizarEventos, proximasDatas, tituloDoDia,
+} from '@/src/lib/calendario';
 
 // Calendário do aluno: mesma lógica do calendário do admin (Admin → Calendário),
 // só que para leitura. Os dados vêm de GET /api/calendario (tabela calendario_eventos);
@@ -35,10 +37,8 @@ export default function CalendarioAluno() {
 
   if (carregando) return <LoadingTips texto="Carregando o calendário..." />;
 
-  const hoje = hojeISO();
-  const doDia = eventos.filter((e) => e.data === data);
-  const proximas = eventos.filter((e) => e.data >= hoje);
-  const { diaMes, semana } = formatarData(data);
+  const doDia = eventosDoDia(eventos, data);
+  const proximas = proximasDatas(eventos);
 
   return (
     <div className="calendario-layout">
@@ -54,7 +54,7 @@ export default function CalendarioAluno() {
       </div>
 
       <div className="cartao cartao-conteudo">
-        <h3>{data === hoje ? 'Hoje' : `${semana}, ${diaMes}`}</h3>
+        <h3>{tituloDoDia(data)}</h3>
         <Agenda eventos={erro ? null : doDia} vazio="Nenhum evento neste dia." />
 
         <h3 className="calendario-subtitulo">Próximas datas</h3>

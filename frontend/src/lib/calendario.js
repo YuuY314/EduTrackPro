@@ -50,3 +50,24 @@ export function detalheEvento(ev) {
     ev.professor ? `Prof. ${ev.professor}` : '',
   ].filter(Boolean).join(' · ');
 }
+
+// ---- usadas no quadro "dia selecionado + próximas datas" (aluno, professor e admin) ----
+
+// "Hoje" ou "Sex, 04/12"
+export function tituloDoDia(dataISO) {
+  if (dataISO === hojeISO()) return 'Hoje';
+  const { diaMes, semana } = formatarData(dataISO);
+  return `${semana}, ${diaMes}`;
+}
+
+// eventos marcados no dia clicado na grade
+export function eventosDoDia(eventos, dataISO) {
+  return eventos.filter((e) => e.data === dataISO);
+}
+
+// eventos de hoje em diante (a lista já deve vir ordenada, como a de eventosConfirmados)
+export function proximasDatas(eventos, limite) {
+  const hoje = hojeISO();
+  const lista = eventos.filter((e) => e.data >= hoje);
+  return limite ? lista.slice(0, limite) : lista;
+}
