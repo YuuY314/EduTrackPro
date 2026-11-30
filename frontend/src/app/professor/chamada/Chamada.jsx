@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { api, lerSessao, listarTodos } from '@/src/lib/api';
 import { hojeLocalISO } from '@/src/lib/utils';
 import { rotuloAula } from '@/src/lib/grade';
+import SeletorData from '@/src/components/SeletorData';
 
 const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -254,7 +255,8 @@ export default function Chamada() {
         </div>
         <div className="campo">
           <label htmlFor="data">Data</label>
-          <input id="data" type="date" value={dataAula} onChange={(e) => setDataAula(e.target.value)} />
+          {/* SeletorData = o mesmo calendário do admin e do professor (antes era o <input type="date"> do navegador) */}
+          <SeletorData id="data" compacto obrigatorio value={dataAula} onChange={(e) => setDataAula(e.target.value)} />
         </div>
         <div className="campo">
           <label htmlFor="aula">Aula</label>
