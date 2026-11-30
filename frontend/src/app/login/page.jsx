@@ -173,10 +173,6 @@ export default function LoginPage() {
           <button className="botao login-botao" type="submit" disabled={entrando}>
             {entrando ? 'Entrando…' : 'Entrar'}
           </button>
-
-          <p className="login-dica">
-            Teste: ana.souza@aluno.escola.edu.br, ricardo.menezes@escola.edu.br ou secretaria@escola.edu.br, senha 123456.
-          </p>
         </form>
       </section>
 
